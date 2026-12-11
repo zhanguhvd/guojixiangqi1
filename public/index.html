@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4eee4">
+  <title>国际象棋 · 在线对弈</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <section id="home" class="card home-card">
+      <div class="brand-mark" aria-hidden="true">♞&#xFE0E;</div>
+      <p class="eyebrow">ONLINE CHESS</p>
+      <h1>国际象棋</h1>
+      <p class="intro">和朋友来一场安静又专注的对弈。</p>
+      <button id="create-room" class="button button-primary">创建房间</button>
+      <div class="join-row">
+        <input id="room-code-input" inputmode="numeric" maxlength="4" placeholder="输入 4 位房间码" aria-label="房间码">
+        <button id="join-room" class="button button-secondary">加入房间</button>
+      </div>
+      <p id="home-error" class="error-message" role="alert"></p>
+    </section>
+
+    <section id="game" class="game-layout" hidden>
+      <header class="game-header">
+        <button id="back-home" class="back-button" aria-label="返回首页">←</button>
+        <div>
+          <p class="eyebrow">ONLINE CHESS</p>
+          <h1>国际象棋</h1>
+        </div>
+        <div class="room-badge"><span>房间码</span><strong id="room-code">----</strong></div>
+      </header>
+      <div class="game-content">
+        <section class="board-panel card">
+          <div class="board-topline">
+            <span id="game-status" class="status-pill">正在连接…</span>
+            <span id="player-color" class="player-color"></span>
+          </div>
+          <div class="player-cards" aria-label="本局玩家">
+            <div id="opponent-card" class="player-card opponent-card">
+              <span id="opponent-chip" class="player-chip waiting-chip" aria-hidden="true"></span>
+              <span class="player-card-copy"><strong>对手</strong><small id="opponent-card-color">等待加入</small></span>
+              <span id="opponent-captured" class="captured" aria-label="对手吃掉的棋子"></span>
+            </div>
+            <div id="you-card" class="player-card you-card">
+              <span id="you-chip" class="player-chip white-chip" aria-hidden="true"></span>
+              <span class="player-card-copy"><strong>你</strong><small id="you-card-color">白方</small></span>
+              <span id="you-captured" class="captured" aria-label="你吃掉的棋子"></span>
+            </div>
+          </div>
+          <canvas id="board" aria-label="8乘8国际象棋棋盘"></canvas>
+          <div class="board-footer">
+            <span class="legend-dot white-dot"></span><span>白方先走</span>
+            <span class="legend-dot black-dot"></span><span>黑方后走</span>
+            <span class="footer-hint">点选己方棋子，再点目标格</span>
+          </div>
+        </section>
+        <aside class="side-panel card">
+          <p class="eyebrow">MATCH</p>
+          <h2>对局信息</h2>
+          <div class="info-row"><span>当前回合</span><strong id="turn-label">等待中</strong></div>
+          <div class="info-row"><span>房间状态</span><strong id="player-count">等待对手</strong></div>
+          <p id="side-hint" class="side-hint">把房间码分享给朋友，等对方加入后即可开始。</p>
+          <section class="move-list-panel" aria-label="棋谱">
+            <p class="item-heading">棋谱</p>
+            <ol id="move-list" class="move-list"></ol>
+            <p id="move-list-empty" class="move-list-empty">还没有走棋。</p>
+          </section>
+          <section id="item-toolbar" class="item-toolbar" aria-label="互扔道具">
+            <button id="item-fold" class="item-fold" aria-expanded="false">🎒 道具</button>
+            <div class="item-controls">
+              <p class="item-heading">扔个道具</p>
+              <div class="item-buttons">
+                <button class="item-button" data-item="egg" data-label="🥚 鸡蛋" disabled>🥚 鸡蛋</button>
+                <button class="item-button" data-item="tomato" data-label="🍅 番茄" disabled>🍅 番茄</button>
+                <button class="item-button" data-item="flower" data-label="🌹 鲜花" disabled>🌹 鲜花</button>
+                <button class="item-button" data-item="heart" data-label="❤️ 爱心" disabled>❤️ 爱心</button>
+                <button class="item-button" data-item="slipper" data-label="🩴 拖鞋" disabled>🩴 拖鞋</button>
+                <button class="item-button" data-item="bomb" data-label="💣 炸弹" disabled>💣 炸弹</button>
+              </div>
+              <div class="item-toggles">
+                <button id="effects-toggle" class="toggle-button" aria-pressed="true"><span class="toggle-indicator"></span>特效</button>
+                <button id="sound-toggle" class="toggle-button" aria-pressed="true"><span class="toggle-indicator"></span>音效</button>
+              </div>
+            </div>
+          </section>
+          <div id="live-actions" class="action-buttons" hidden>
+            <div class="action-pair">
+              <button id="undo" class="button button-secondary">悔棋</button>
+              <button id="offer-draw" class="button button-secondary">提议和棋</button>
+            </div>
+            <button id="propose-restart" class="button button-secondary">提议重开</button>
+            <button id="resign" class="button button-danger">认输</button>
+          </div>
+          <button id="rematch" class="button button-primary" hidden>再来一局</button>
+          <p id="rematch-status" class="rematch-status"></p>
+        </aside>
+      </div>
+
+      <div id="action-dialog" class="dialog-backdrop" hidden>
+        <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+          <p class="eyebrow">对手请求</p>
+          <h2 id="dialog-title">对方请求悔棋</h2>
+          <p id="dialog-description">是否同意撤销对方刚走的那一步？</p>
+          <div class="dialog-buttons">
+            <button id="decline-action" class="button button-secondary">拒绝</button>
+            <button id="accept-action" class="button button-primary">同意</button>
+          </div>
+        </section>
+      </div>
+
+      <div id="promotion-dialog" class="dialog-backdrop" hidden>
+        <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="promotion-title">
+          <p class="eyebrow">兵升变</p>
+          <h2 id="promotion-title">选择升变的棋子</h2>
+          <div class="promotion-buttons">
+            <button class="promotion-button" data-piece="q"><span class="promo-glyph"></span>后</button>
+            <button class="promotion-button" data-piece="r"><span class="promo-glyph"></span>车</button>
+            <button class="promotion-button" data-piece="b"><span class="promo-glyph"></span>象</button>
+            <button class="promotion-button" data-piece="n"><span class="promo-glyph"></span>马</button>
+          </div>
+          <button id="cancel-promotion" class="button button-secondary dialog-wide">取消</button>
+        </section>
+      </div>
+
+      <div id="result-dialog" class="dialog-backdrop" hidden>
+        <section class="dialog-card result-card" role="dialog" aria-modal="true" aria-labelledby="result-title">
+          <div id="result-mark" class="result-mark" aria-hidden="true"></div>
+          <h2 id="result-title">对局结束</h2>
+          <p id="result-description"></p>
+          <button id="close-result" class="button button-primary dialog-wide">查看棋盘</button>
+        </section>
+      </div>
+    </section>
+  </main>
+  <div id="effects-layer" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/client.js"></script>
+</body>
+</html>
